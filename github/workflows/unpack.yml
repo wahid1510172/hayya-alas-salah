@@ -1,0 +1,46 @@
+
+name: Extract Hayya Alas Salah Source
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'hayya-alas-salah-android-source.zip'
+      - '.github/workflows/unpack.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract Flutter project
+        run: |
+          mkdir -p /tmp/hayya-source
+          unzip -q hayya-alas-salah-android-source.zip -d /tmp/hayya-source
+
+          SOURCE_DIR=$(find /tmp/hayya-source -name pubspec.yaml -printf '%h\n' | head -n 1)
+
+          if [ -z "$SOURCE_DIR" ]; then
+            echo "Flutter project not found"
+            exit 1
+          fi
+
+          rsync -a --exclude='.git' "$SOURCE_DIR"/ ./
+
+      - name: Save extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Extract Flutter Android project"
+            git push
+          fi
